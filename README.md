@@ -32,12 +32,12 @@ power: this one runs on its battery or through a powered hub). New in v0.1.5, wi
 
 | Machine | K1 | K2 | K3 | K4 | Presets |
 | --- | --- | --- | --- | --- | --- |
-| **KICK** (sine, pitch sweep, click, drive, folder) | TUNE: SUB, DEEP, 808, TIGHT | PUNCH: SOFT, TAKTVOLL, TECHNO, ZAP | BOOM: TIGHT, TAKTVOLL, 808, DRONE | GRIT: CLEAN, WARM, RUMBLE, FOLD, DESTROY | TAKTVOLL DEEP, 808 CLASSIC, WAREHOUSE, PSY ZAP |
+| **KICK** (sine, pitch sweep, click, drive, folder) | TUNE: SUB, DEEP, ACHT, TIGHT | PUNCH: SOFT, TAKTVOLL, TECHNO, ZAP | BOOM: TIGHT, TAKTVOLL, ACHT, DRONE | GRIT: CLEAN, WARM, RUMBLE, FOLD, DESTROY | TAKTVOLL DEEP, ACHT CLASSIC, WAREHOUSE, PSY ZAP |
 | **SNARE** (tuned body + noise band) | TUNE: FAT, TAKTVOLL, TIGHT, PICCOLO | SNAP: BRUSH, TAKTVOLL, CRACK, RIMSHOT | BODY: NOISY, TAKTVOLL, FAT, TONE | RATTLE: DRY, TAKTVOLL, TRAP, GATED, DIRT | TAKTVOLL SD, TRAP SNARE, GATED 80S, RIMSHOT |
 | **TOMS** (bent membrane, FM skin) | TUNE: FLOOR, LOW, HIGH, TIMBAL | BEND: FLAT, TAKTVOLL, DROP, SIMMONS | DECAY: SHORT, TAKTVOLL, RING, BOOM | SKIN: SOFT, TAKTVOLL, WOOD, METAL | TAKTVOLL TOM, FLOOR BOOM, SIMMONS, WOOD BLOCK |
 | **FM** (an FM drum as the DrumBrute Impact's, turning into FM metal) | PITCH: SUB, LOW, MID, HIGH | MOD: 1:1, 1.41, 2:1, BELL, then the metal: RIDE, CRASH, INDUSTRY | AMOUNT: PURE, SOFT, GROWL, NOISE (in the metal: its shimmer) | DECAY: BLIP, PERC, TONE, DRONE (short ones drop in pitch: the minimal blip) | MINIMAL BLIP, FM TOM, FM RIDE, FM CRASH |
-| **HATS** (808 metal + noise) | TUNE: LOW, 808, HIGH, TINY | DECAY: TICK, CLOSED, HALF, OPEN, WASH | METAL: NOISE, TAKTVOLL, 808, RING | CRISP: SOFT, CRISP, SIZZLE, HARSH | TAKTVOLL HH, 808 HAT, OPEN WASH, TICK |
-| **CLAP** (hands, rim, cowbell) | TUNE: LOW, 909, 808, HIGH | SPREAD: SINGLE, TIGHT, 909, CROWD | ROOM: DRY, SHORT, ROOM, HALL | MORPH: CLAP, RIM, COWBELL | 909 CLAP, 808 CLAP, RIM CLICK, COWBELL |
+| **HATS** (six square waves + noise) | TUNE: LOW, ACHT, HIGH, TINY | DECAY: TICK, CLOSED, HALF, OPEN, WASH | METAL: NOISE, TAKTVOLL, ACHT, RING | CRISP: SOFT, CRISP, SIZZLE, HARSH | TAKTVOLL HH, ACHT HAT, OPEN WASH, TICK |
+| **CLAP** (hands, rim, cowbell) | TUNE: LOW, NEUN, ACHT, HIGH | SPREAD: SINGLE, TIGHT, NEUN, CROWD | ROOM: DRY, SHORT, ROOM, HALL | MORPH: CLAP, RIM, COWBELL | NEUN CLAP, ACHT CLAP, RIM CLICK, COWBELL |
 
 The macros are coupled (a high kick sweeps shorter, a high snare or tom rings shorter, the hats' and the metal's
 filters follow their pitch, the FM's short decays drop in pitch), and the character knobs keep the loudness even (measured).

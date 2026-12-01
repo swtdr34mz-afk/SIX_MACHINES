@@ -5,6 +5,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 firmware is built into it, and the website and the Discord post follow.
 
 ## 0.1.9
+<!-- no-announce -->
+- More sweetspot and kit names are new (same sounds): ACHT, ACHT CLASSIC, ACHT HAT, ACHT CLAP, NEUN, NEUN CLAP.
+
+## 0.1.9
 - Follows an external MIDI clock (a user's wish): send it clock over USB or the TRS jack and it plays along, no setting needed. The header shows the leader's tempo with EXT.
 - START plays from step 1, STOP stops, CONTINUE goes on where it stopped (or from the song position the leader sends). PLAY on the FM-1 starts on the leader's next bar.
 - Delay, LFOs, retrigs and build-ups run at the leader's tempo; your swing stays. No clock goes out while it follows; half a second without clock and it runs on its own tempo again.
