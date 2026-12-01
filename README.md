@@ -11,6 +11,15 @@ lights up. Turn it fast and it runs past them. Wherever a knob stands, the sound
 ![SIX MACHINES](site/img/screen-main.png) ![A sweetspot](site/img/screen-sweetspot.png)
 
 
+## MIDI clock in: SIX MACHINES follows
+
+Send it **MIDI clock** (24 a quarter) from a computer, another drum machine or a sequencer, over **USB or the TRS MIDI
+jack**, and SIX MACHINES follows: no setting to change. As soon as clock comes in, the header shows the
+leader's tempo with **EXT**; the steps fall on its ticks, and the delay, LFOs, retrigs and build-ups run at its tempo.
+**START** plays from step 1, **STOP** stops, **CONTINUE** goes on where it stopped (or from the **song position** the
+leader sends). PLAY on the FM-1 works too: it starts on the leader's next bar. Swing stays yours. While it follows,
+it sends no clock of its own; when the clock stops for half a second it goes back to its own tempo. New in v0.1.9.
+
 ## MIDI out: SIX MACHINES leads
 
 While it plays, SIX MACHINES sends **MIDI clock** (24 a quarter, at its tempo) with **START** and **STOP**, and the

@@ -1,0 +1,494 @@
+# SIX MACHINES follows an external MIDI clock: ticks (24 a quarter) at 100 BPM, START, STOP, CONTINUE, song position
+#   build/host/sixmachines_host tests/clock.txt build/host
+wait 2500
+expect ext 0
+expect playing 0
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+# ticks alone: followed, the tempo theirs, still stopped
+expect ext 1
+expect extbpm >97
+expect extbpm <103
+expect playing 0
+expect bpm 124
+shot ext.png
+midi USB FA
+midi USB F8
+wait 23
+# START: from the top on the first tick
+expect playing 1
+expect step 0
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+expect step 0
+midi USB F8
+wait 23
+expect step 1
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+expect step 7
+expect hits >3
+midi USB FC
+wait 30
+expect playing 0
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+# CONTINUE: on from step 8
+midi USB FB
+midi USB F8
+wait 23
+expect playing 1
+expect step 8
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+expect step 10
+midi USB FC
+wait 30
+# song position 4 (sixteenths), then CONTINUE: step 4
+midi USB F2 4 0
+midi USB FB
+midi USB F8
+wait 23
+expect step 4
+midi USB FC
+wait 30
+# PLAY here while it leads: no clock goes out, it waits for the leader's next bar
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+tap PLAY
+expect playing 1
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+midi USB F8
+wait 23
+expect step >=0
+tap PLAY
+expect playing 0
+expect clocks_out 0
+# the ticks stop: our own clock again
+wait 1000
+expect ext 0
+expect extbpm 0
+tap PLAY
+expect playing 1
+wait 500
+expect step >0
+tap PLAY
+# from the TRS jack too
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+midi TRS F8
+wait 23
+expect ext 1
+expect extbpm >97
+expect extbpm <103

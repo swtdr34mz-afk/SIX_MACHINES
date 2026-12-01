@@ -302,6 +302,7 @@ static struct {
     int32_t step_drawn;
     uint8_t hit_drawn;
     uint8_t playing;
+    uint32_t ext_bpm;                    /* the clock followed: its tempo shown (0: our own) */
     int32_t kick_step;                   /* the step whose KICK went out as a note (-1: none) */
     uint8_t redraw;
     uint32_t load_at, load_shown;        /* the audio load on the screen, looked at twice a second */
@@ -563,8 +564,13 @@ static void step_up(void)                /* on -> accent -> off, unless it was h
 static volatile uint8_t clk_run, clk_start, clk_stop;
 static volatile uint32_t clk_bpm24 = 124u * 24u;   /* clocks a minute */
 static uint32_t clk_acc;                 /* the 10 kHz tick counts toward the next clock: 600,000 a minute */
+static volatile uint8_t ext_follow;      /* following a clock that comes in: none goes out */
 void app_tick_fast(void)
 {
+    if (ext_follow) {
+        clk_run = clk_start = clk_stop = 0;
+        return;
+    }
     if (clk_stop) {
         if (plat_midi_rt(0xFC0Fu))       /* (CIN 0xF: one byte) */
             clk_stop = 0;
@@ -616,7 +622,8 @@ static void play_toggle(void)
     ui.playing = (uint8_t)!ui.playing;
     dirty_at = plat_ms();                /* (stopped: what changed is saved a moment later) */
     eng_play(ui.playing);
-    clock_play(ui.playing);
+    if (!ext_follow)
+        clock_play(ui.playing);
     ui.redraw = 1;
 }
 
@@ -856,6 +863,8 @@ static void input(void)
             int_text(set.ms.swing, t);
             text_cat(t, "%");
             app_say("SWING", t);
+        } else if (ext_follow) {         /* the tempo is the leader's */
+            app_say("BPM", "EXT CLOCK");
         } else {
             char t[8];
             set.ms.bpm = (uint8_t)clamp((int32_t)set.ms.bpm + accel(EN_SELECT, e, 2, 5), 60, 200);
@@ -1347,9 +1356,12 @@ static void draw(void)
         cv_text(x + 5, 7, &FONT_B, "MACHINES", C_WHITE);
     }
     cv_rect(150, 4, 90, 22, C_BLACK);    /* (the status side stays clear) */
-    int_text(set.ms.bpm, t);
-    i = cv_text(196 - text_w(&FONT_B, t) - text_w(&FONT_XS, "BPM") - 3, 7, &FONT_B, t, C_WHITE);
-    cv_text(i + 3, 11, &FONT_XS, "BPM", C_DIM);
+    int_text(ext_follow && ui.ext_bpm ? (int32_t)ui.ext_bpm : (int32_t)set.ms.bpm, t);
+    {                                    /* following a clock: EXT, lit */
+        const char *u = ext_follow ? "EXT" : "BPM";
+        i = cv_text(196 - text_w(&FONT_B, t) - text_w(&FONT_XS, u) - 3, 7, &FONT_B, t, C_WHITE);
+        cv_text(i + 3, 11, &FONT_XS, u, ext_follow ? MACHINES[M_HATS].rgb : C_DIM);
+    }
     if (ui.playing)                      /* a triangle: playing; a square: stopped */
         for (i = 0; i < 5; i++)
             cv_rect(203 + i, 10 + i, 1, 11 - 2 * i, MACHINES[M_HATS].rgb);
@@ -1411,8 +1423,38 @@ void app_init(void)
     knobs_sync();
 }
 
+/* MIDI in: an external clock to follow (24 a quarter), START, CONTINUE, STOP and the song position, from USB or the TRS
+ * jack. Each lands in the block where it came in, by its stamp (fm1.toml midi_stamp), one block late: the
+ * ticks keep their spacing to the sample, whenever the poll took them */
+static void midi_in(uint32_t n)
+{
+    uint32_t pkt, now = plat_ticks24(), last = 0;
+    int port;
+    while (plat_midi_in(&pkt, &port)) {
+        uint32_t st = (pkt >> 8) & 0xFFu, age = (now - plat_midi_in_t24()) * 441u / 240000u, at, k;
+        switch (st) {
+        case 0xF8u: k = ENG_X_CLOCK; break;
+        case 0xFAu: k = ENG_X_START; break;
+        case 0xFBu: k = ENG_X_CONT; break;
+        case 0xFCu: k = ENG_X_STOP; break;
+        case 0xF2u: k = ENG_X_SPP; break;
+        default: continue;
+        }
+        if ((now - plat_midi_in_t24()) > 24000000u)
+            age = n;                     /* (a stale stamp: at the start) */
+        at = age >= n ? 0u : n - age;
+        if (at >= n)
+            at = n - 1u;
+        if (at < last)
+            at = last;
+        last = at;
+        eng_ext((int)k, at, ((pkt >> 16) & 0x7Fu) | ((pkt >> 24) & 0x7Fu) << 7);
+    }
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
+    midi_in(n);
     eng_render(lr, n, (float)master_q12 * (1.0f / 4096.0f) * 8300000.0f);
 }
 
@@ -1526,6 +1568,26 @@ void app_frame(void)
     ann_tick(now);
     s = eng_step();
     clk_bpm24 = (uint32_t)(set.ms.bpm ? set.ms.bpm : 124u) * 24u;   /* the clock follows the tempo */
+    {                                    /* following a clock: its transport is ours, its tempo shown */
+        uint8_t ext = (uint8_t)eng_ext_on(), pl = (uint8_t)eng_running();
+        uint32_t b = (uint32_t)(eng_ext_bpm() + 0.5f);
+        if (ext != ext_follow) {
+            if (ext && ui.playing)
+                clock_play(0);           /* (ours stops: the leader's runs) */
+            ext_follow = ext;
+            app_say(ext ? "EXT CLOCK" : "INT CLOCK", ext ? "FOLLOWING" : "");
+            ui.redraw = 1;
+        }
+        if (pl != ui.playing) {
+            ui.playing = pl;
+            dirty_at = now;
+            ui.redraw = 1;
+        }
+        if (b != ui.ext_bpm) {
+            ui.ext_bpm = b;
+            ui.redraw = 1;
+        }
+    }
     if (ui.playing && s != ui.kick_step) {   /* a new step: the KICK's hit out as a note */
         ui.kick_step = s;
         kick_out(s);
@@ -1617,6 +1679,12 @@ int app_expect(const char *what, int *got)
         *got = ui.muted;
     else if (!strcmp(what, "bpm"))
         *got = set.ms.bpm;
+    else if (!strcmp(what, "ext"))       /* following a clock */
+        *got = ext_follow;
+    else if (!strcmp(what, "extbpm"))
+        *got = (int)ui.ext_bpm;
+    else if (!strcmp(what, "step"))      /* the step playing (-1 stopped) */
+        *got = (int)eng_step();
     else if (!strcmp(what, "swing"))
         *got = set.ms.swing;
     else if (!strcmp(what, "length"))

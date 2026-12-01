@@ -20,7 +20,12 @@ static const bp_t RET_G[] = {{0, 0.0f}, {40, 0.5f}, {80, 1.0f}, {115, 1.5f}, {12
 static const bp_t DJ_Q[] = {{0, 0.7f}, {20, 0.7f}, {64, 2.0f}, {110, 5.0f}, {127, 6.0f}};
 
 /* a step's length in samples: a sixteenth, the pairs swung (the first longer, the second shorter, up to 2 : 1) */
-static float step_base(void) { return ENG_SR * 15.0f / (float)(MST->bpm < 40u ? 40u : MST->bpm); }
+static float step_base(void)
+{
+    if (ext_on && ext_sb > 1.0f)         /* following: the leader's tempo */
+        return ext_sb;
+    return ENG_SR * 15.0f / (float)(MST->bpm < 40u ? 40u : MST->bpm);
+}
 static float step_len(int32_t s)
 {
     float sw = (float)MST->swing / 100.0f * 0.33f;

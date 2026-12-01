@@ -107,6 +107,21 @@ static uint8_t pads_drop;                /* the drop's crash, due */
 static int32_t half_start = -1;          /* HALF TIME: where it began (-1 off) */
 static float pitch_x, sweep_x, lofi_x, gate_g = 1.0f;   /* PITCH DOWN, SWEEP (0..1 of the way), LO-FI, the gate */
 static float gain_now;
+/* following an external MIDI clock (24 a quarter, 6 a step): its ticks, START, CONTINUE, STOP and the song position come
+ * from app_render, each at its place in the block (eng_ext); the steps fall on the ticks, the tempo is theirs */
+enum { EX_CLOCK, EX_START, EX_CONT, EX_STOP, EX_SPP };
+#define EXQ 32u
+static struct { uint8_t k; uint16_t at, v; } exq[EXQ];
+static uint32_t nexq;
+static volatile uint8_t ext_on;          /* following (ticks keep coming) */
+static float ext_sb;                     /* a step in samples, the ticks' (smoothed) */
+static float ext_since;                  /* samples since the last tick */
+static uint8_t ext_heard;                /* a tick came (the next gives the first interval) */
+static int32_t ext_ph = -1;              /* ticks into the step (-1: the next tick starts one) */
+static int32_t ext_mp = -1;              /* the leader's ticks since its START (or song position) */
+static uint8_t ext_mknown;               /* ext_mp means something */
+static uint8_t ext_wait;                 /* PLAY here: wait for the leader's next bar */
+static uint8_t ext_due;                  /* a step is due (step_left: in samples; swung steps come a little late) */
 
 void eng_bind(const track_t *tracks, const master_t *master)
 {
@@ -131,6 +146,22 @@ void eng_mute(int machine, int on)
     plat_unlock(f);
 }
 void eng_play(int on) { play_req = (int8_t)(on ? 1 : 0); }
+int eng_running(void)
+{
+    int8_t r = play_req;
+    return r >= 0 ? r : step_now >= 0;
+}
+void eng_ext(int kind, uint32_t at, uint32_t v)    /* app_render, before eng_render: at = the sample in its block */
+{
+    if (nexq >= EXQ)
+        return;
+    exq[nexq].k = (uint8_t)kind;
+    exq[nexq].at = (uint16_t)(at > 0xFFFFu ? 0xFFFFu : at);
+    exq[nexq].v = (uint16_t)v;
+    nexq++;
+}
+int eng_ext_on(void) { return ext_on; }
+float eng_ext_bpm(void) { return ext_on && ext_sb > 1.0f ? ENG_SR * 15.0f / ext_sb : 0.0f; }
 void eng_hit(int machine, float vel)
 {
     uint32_t f;
@@ -477,10 +508,97 @@ static void job_machines(uint32_t arg)
     render_machine(M_CLAP);
 }
 
+static void seq_stop(void)
+{
+    uint32_t t;
+    step_now = -1;
+    rep_start = -1;
+    build_on = 0.0f;
+    ext_due = 0;
+    for (t = 0; t < NMACHINES; t++)
+        T[t].rt_left = 0;
+}
+
+static float fabs_(float x) { return x < 0.0f ? -x : x; }
+
+/* one of the leader's messages, at its sample in the block */
+static void ext_event(uint32_t k, uint32_t v, float sb)
+{
+    int32_t len = MST->length == 32u ? 32 : 16;
+    switch (k) {
+    case EX_CLOCK: {
+        float iv = ext_since * 6.0f;     /* (a step, at this tick's pace) */
+        ext_since = 0.0f;
+        if (ext_heard && iv > ENG_SR * 15.0f / 400.0f && iv < ENG_SR * 15.0f / 20.0f) {
+            if (!ext_on || fabs_(iv - ext_sb) > 0.12f * ext_sb)
+                ext_sb = iv;             /* a new tempo: at once */
+            else
+                ext_sb += (iv - ext_sb) * 0.06f;   /* the same: smoothed (the delay's time stays still) */
+            ext_on = 1;
+        }
+        ext_heard = 1;
+        ext_mp++;
+        if (step_now < 0 || !ext_on)
+            break;
+        if (ext_wait) {                  /* PLAY here: the leader's next bar (or this tick, not knowing it) */
+            if (ext_mknown && ext_mp % (6 * 16) != 0)
+                break;
+            ext_wait = 0;
+            ext_ph = -1;
+            step_pos = 0;
+        }
+        if (++ext_ph >= 6)
+            ext_ph = 0;
+        if (ext_ph == 0) {               /* a step: on the tick, the swung ones a little after */
+            ext_due = 1;
+            step_left = (step_pos & 1) ? step_len(0) - step_base() : 0.0f;
+        }
+        break;
+    }
+    case EX_START:                       /* from the top: the next tick is its first */
+        ext_on = 1;
+        if (ext_sb < 1.0f)
+            ext_sb = sb;
+        ext_since = 0.0f;
+        ext_mp = -1;
+        ext_mknown = 1;
+        ext_wait = 0;
+        ext_ph = -1;
+        ext_due = 0;
+        step_pos = 0;
+        step_left = 0.0f;
+        step_now = 0;
+        loops = 0;
+        bar_pos = 0.0f;
+        break;
+    case EX_CONT:                        /* on from where it stopped (or the song position) */
+        ext_on = 1;
+        if (ext_sb < 1.0f)
+            ext_sb = sb;
+        ext_since = 0.0f;
+        ext_wait = 0;
+        ext_ph = -1;                     /* (the next tick plays the next step) */
+        ext_due = 0;
+        step_now = step_pos;
+        break;
+    case EX_STOP:
+        if (step_now >= 0)
+            seq_stop();
+        break;
+    case EX_SPP:                         /* the song position, in sixteenths: a step each */
+        step_pos = (int32_t)(v % (uint32_t)len);
+        ext_mp = (int32_t)v * 6 - 1;
+        ext_mknown = 1;
+        ext_ph = -1;
+        ext_due = 0;
+        break;
+    }
+}
+
 /* the sequencer over the block: where each machine is struck */
 static void sequence(uint32_t n, float sb)
 {
-    uint32_t i, t;
+    uint32_t i, t, q = 0;
     for (t = 0; t < NMACHINES; t++)
         nev[t] = 0;
     pads_drop = 0;                       /* (the drop: the restart is the sequencer's; no extra hit) */
@@ -494,15 +612,25 @@ static void sequence(uint32_t n, float sb)
         bar_pos += 1.0f / (16.0f * sb);
         if (bar_pos > 4096.0f)
             bar_pos -= 4096.0f;
+        if (ext_since < ENG_SR * 4.0f)
+            ext_since += 1.0f;
+        while (q < nexq && exq[q].at <= i) {
+            ext_event(exq[q].k, exq[q].v, sb);
+            q++;
+        }
         if (step_now < 0)
             continue;
         step_left -= 1.0f;
-        if (step_left <= 0.0f) {
+        if (ext_on ? (ext_due && step_left <= 0.0f) : step_left <= 0.0f) {
             int32_t len = MST->length == 32u ? 32 : 16;
             if (step_pos >= len)
                 step_pos = 0;
             play_step(step_pos, i);
-            step_left += step_len(step_pos);
+            if (ext_on) {
+                ext_due = 0;             /* (the next waits for its tick) */
+                step_left = 0.0f;
+            } else
+                step_left += step_len(step_pos);
             if (++step_pos >= len) {
                 step_pos = 0;
                 loops++;
@@ -528,6 +656,19 @@ static void sequence(uint32_t n, float sb)
             }
         }
     }
+    while (q < nexq) {                   /* (any at the block's end) */
+        ext_event(exq[q].k, exq[q].v, sb);
+        q++;
+    }
+    nexq = 0;
+    if (ext_on && ext_since > ENG_SR * 0.5f) {   /* the ticks stopped: our own clock again (and stopped) */
+        ext_on = 0;
+        ext_heard = 0;
+        ext_mknown = 0;
+        ext_wait = 0;
+        if (step_now >= 0)
+            seq_stop();
+    }
 }
 
 void eng_render(int32_t *lr, uint32_t n, float gain)
@@ -545,13 +686,10 @@ void eng_render(int32_t *lr, uint32_t n, float gain)
             step_now = 0;
             loops = 0;
             bar_pos = 0.0f;
-        } else {
-            step_now = -1;
-            rep_start = -1;
-            build_on = 0.0f;
-            for (t = 0; t < NMACHINES; t++)
-                T[t].rt_left = 0;
-        }
+            ext_wait = 1;                /* (following: from the leader's next bar) */
+            ext_due = 0;
+        } else
+            seq_stop();
         play_req = -1;
     }
     pads_block();

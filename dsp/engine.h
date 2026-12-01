@@ -89,7 +89,13 @@ void eng_init(void);
 void eng_bind(const track_t *tracks, const master_t *master);
 void eng_changed(int machine);           /* its sound changed (a knob, a preset): worked out at the next block */
 void eng_mute(int machine, int on);      /* its steps silent (a live hit still plays) */
-void eng_play(int on);                   /* the sequencer runs from step 0 / stops (what sounds rings out) */
+void eng_play(int on);
+int eng_running(void);                   /* playing (or about to: PLAY asked) */
+/* an external MIDI clock: from app_render before eng_render, each message at its sample in the block (in time order) */
+enum { ENG_X_CLOCK, ENG_X_START, ENG_X_CONT, ENG_X_STOP, ENG_X_SPP };
+void eng_ext(int kind, uint32_t at, uint32_t v);   /* v: the song position (sixteenths) */
+int eng_ext_on(void);                    /* following one */
+float eng_ext_bpm(void);                 /* its tempo (0: none) */                   /* the sequencer runs from step 0 / stops (what sounds rings out) */
 void eng_hit(int machine, float vel);    /* a machine now (a live key) */
 void eng_pads(uint32_t held);            /* the performance pads held now (P_*) */
 void eng_panic(void);
