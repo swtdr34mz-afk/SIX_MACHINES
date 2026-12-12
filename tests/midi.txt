@@ -1,0 +1,25 @@
+# MIDI CC and PROGRAM CHANGE (the scheme of every swtdr34mz FM-1 firmware: CC 20-23 the first page's knobs, then 4 a page)
+#   build/host/sixmachines_host tests/midi.txt build/host
+wait 3200
+expect preset 0
+midi C0 02 00
+wait 50
+expect preset 2
+midi C0 00 00
+wait 50
+expect preset 0
+# SOUND's first knob (the picked machine's first macro) from CC 20
+midi B0 14 00
+wait 50
+expect m1 0
+midi B0 14 7F
+wait 50
+expect m1 127
+# SAT (the second page): CC 24 its first knob
+midi B0 18 40
+wait 50
+expect sat1 64
+# MASTER (the sixth page): CC 40 COMP
+midi B0 28 11
+wait 50
+expect comp 17

@@ -157,3 +157,22 @@ release with it.
 ## Licence
 
 MPL-2.0. All code of SIX MACHINES is its own; fm1-base and felucca-bsp are MPL-2.0 too. See [CREDITS.md](CREDITS.md).
+
+## MIDI CC
+
+Every knob from MIDI CC (any channel), the same scheme in every swtdr34mz FM-1 firmware: each page's K1-K4, the
+pages in their order, from CC 20 up; 0..127 spread over the knob's range.
+
+| page | K1 | K2 | K3 | K4 |
+|---|---|---|---|---|
+| SOUND | 20 | 21 | 22 | 23 |
+| SAT | 24 | 25 | 26 | 27 |
+| ENV | 28 | 29 | 30 | 31 |
+| LFO | 32 | 33 | 34 | 35 |
+| MIX | 36 | 37 | 38 | 39 |
+| MASTER | 40 | 41 | 42 | 43 |
+| DELAY | 44 | 45 | 46 | 47 |
+| PERFORM | 48 | 49 | 50 | 51 |
+
+**PROGRAM CHANGE** 0..n picks the picked machine's preset (its own ones, then the USER ones kept) (1 = the second, and so on). The machines' pages (SOUND to MIX) are the picked machine's.
+

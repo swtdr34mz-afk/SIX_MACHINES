@@ -449,6 +449,43 @@ static void page_set(int pg)
     app_say(pg == PG_SOUND ? MC.name : PAGE_NAME[pg], pg == PG_SOUND ? "SOUND" : pg >= PG_FX ? "" : MC.name);
 }
 
+/* MIDI CC, the same scheme in every swtdr34mz FM-1 firmware: the four knobs of each page, in the pages' order, from
+ * CC 20 up - SOUND's (the picked machine's macros) on 20-23, SAT's on 24-27 and so on; 0..127 is the knob's range.
+ * The machine's pages are the picked machine's. PROGRAM CHANGE picks its preset (its own ones, then the USER ones). */
+#define CC_FIRST 20
+static void cc_in(uint32_t n, uint32_t v)
+{
+    int pg, k;
+    uint8_t was = ui.page, *vals;
+    if (n < CC_FIRST || n >= CC_FIRST + 4u * NPAGES)
+        return;
+    pg = (int)(n - CC_FIRST) / 4;
+    k = (int)(n - CC_FIRST) % 4;
+    ui.page = (uint8_t)pg;
+    vals = page_vals();
+    ui.page = was;
+    if (vals[k] == (uint8_t)v)
+        return;
+    vals[k] = (uint8_t)v;
+    eng_changed(set.sel);
+    dirty();
+    if (pg == was) {
+        knobs_sync();
+        ui.knob_at[k] = plat_ms();
+    }
+    ui.redraw = 1;
+}
+
+static void preset_apply(uint32_t p);
+static void pc_in(uint32_t p)
+{
+    if (p >= NPRESETS + NUSER || (p >= NPRESETS && !users.used[set.sel][p - NPRESETS]) || p == TR.preset)
+        return;
+    ui.ask_until = 0;
+    preset_apply(p);
+    app_say(MC.name, preset_name(set.sel, p));
+}
+
 /* the machine's sound from preset P (its own or a USER one) */
 static void preset_apply(uint32_t p)
 {
@@ -1426,6 +1463,10 @@ void app_init(void)
 /* MIDI in: an external clock to follow (24 a quarter), START, CONTINUE, STOP and the song position, from USB or the TRS
  * jack. Each lands in the block where it came in, by its stamp (fm1.toml midi_stamp), one block late: the
  * ticks keep their spacing to the sample, whenever the poll took them */
+/* CC and PROGRAM CHANGE come in with the sound (app_render): kept here, done in app_frame */
+#define CQ 32
+static volatile uint32_t cq[CQ], cq_w, cq_r;
+
 static void midi_in(uint32_t n)
 {
     uint32_t pkt, now = plat_ticks24(), last = 0;
@@ -1438,7 +1479,10 @@ static void midi_in(uint32_t n)
         case 0xFBu: k = ENG_X_CONT; break;
         case 0xFCu: k = ENG_X_STOP; break;
         case 0xF2u: k = ENG_X_SPP; break;
-        default: continue;
+        default:
+            if (((st & 0xF0u) == 0xB0u || (st & 0xF0u) == 0xC0u) && cq_w - cq_r < CQ)
+                cq[cq_w++ % CQ] = pkt;   /* the knobs (CC 20 up), PROGRAM CHANGE: for app_frame */
+            continue;
         }
         if ((now - plat_midi_in_t24()) > 24000000u)
             age = n;                     /* (a stale stamp: at the start) */
@@ -1552,6 +1596,14 @@ void app_frame(void)
     uint32_t now = plat_ms(), i;
     int32_t s;
     uint8_t hit = 0;
+    while (cq_r != cq_w) {               /* MIDI CC / PROGRAM CHANGE from the sound's side */
+        uint32_t q = cq[cq_r % CQ];
+        cq_r++;
+        if ((q >> 8 & 0xF0u) == 0xB0u)
+            cc_in(q >> 16 & 0x7Fu, q >> 24 & 0x7Fu);
+        else
+            pc_in(q >> 16 & 0x7Fu);
+    }
     if (intro_frame(now)) {
         plat_lights(0, 0, 0, 0, 0);
         return;

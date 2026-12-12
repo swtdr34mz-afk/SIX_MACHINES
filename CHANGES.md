@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 firmware is built into it, and the website and the Discord post follow.
 
+## 0.2.0
+<!-- no-announce -->
+- MIDI CC for every knob: each page's K1-K4 in the pages' order from CC 20 (SOUND 20-23 ... PERFORM 48-51), 0..127 over the knob's range - the scheme all swtdr34mz FM-1 firmwares share. PROGRAM CHANGE picks the picked machine's preset. (Thanks eighthblackbird for the wish!)
+
 ## 0.1.9
 <!-- no-announce -->
 - More sweetspot and kit names are new (same sounds): ACHT, ACHT CLASSIC, ACHT HAT, ACHT CLAP, NEUN, NEUN CLAP.
